@@ -1,0 +1,5 @@
+{
+  "name": "DICRI Evidence Manager",
+  "description": "Sistema de gestión de evidencia e indicios para la Dirección de Investigación Criminalística (DICRI). Permite el registro, control y flujo de aprobación de expedientes criminales.",
+  "requestFramePermissions": []
+}

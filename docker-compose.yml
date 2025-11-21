@@ -1,0 +1,125 @@
+services:
+#   # 1. Base de Datos SQL Server
+#   db:
+#     image: mcr.microsoft.com/mssql/server:2022-latest
+#     container_name: dicri_sql
+#     environment:
+#       - ACCEPT_EULA=Y
+#       - SA_PASSWORD=Manager1*
+#     ports:
+#       - "1433:1433"
+#     volumes:
+#       - sql_data:/var/opt/mssql
+#     networks:
+#       - dicri_net
+#     healthcheck:
+#       test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S 192.168.2.119 -U sa -P Manager1* -Q 'SELECT 1' || exit 1"]
+#       interval: 10s
+#       retries: 10
+#       start_period: 10s
+
+#   # 2. Backend API (NodeJS + Express)
+#   api:
+#     build: ./backend
+#     container_name: dicri_api
+#     ports:
+#       - "3000:3000"
+#     environment:
+#       - DB_SERVER=192.168.2.119
+#       - DB_USER=sa
+#       - DB_PASSWORD=Manager1*
+#       - DB_NAME=dicridb
+#     depends_on:
+#       db:
+#         condition: service_healthy
+#     networks:
+#       - dicri_net
+
+#   # 3. Frontend (React + Nginx)
+#   web:
+#     build: 
+#       context: .
+#       dockerfile: Dockerfile
+#     container_name: dicri_web
+#     ports:
+#       - "5173:80"
+#     depends_on:
+#       - api
+#     networks:
+#       - dicri_net
+
+# volumes:
+#   sql_data:
+
+# networks:
+#   dicri_net:
+#     driver: bridge
+
+# 1. Base de Datos SQL Server
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: dicri_sql
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Manager1*
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    networks:
+      - dicri_net
+    healthcheck:
+      # CAMBIO: Usamos localhost dentro del contenedor, no la IP externa
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P Manager1* -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 10
+      start_period: 15s
+
+  # 2. Backend API (NodeJS + Express)
+  api:
+    build: ./backend
+    container_name: dicri_api
+    ports:
+      - "3000:3000"
+    environment:
+      # CAMBIO: Usamos el nombre del servicio 'db', Docker resuelve la IP automáticamente
+      - DB_SERVER=192.168.2.119
+      - DB_USER=sa
+      - DB_PASSWORD=Manager1*
+      - DB_NAME=dicridb
+    volumes:
+      # CAMBIO: Mapeamos la carpeta para poder editar código sin reiniciar
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - dicri_net
+
+  # 3. Frontend (React + Vite) - Configurado para DESARROLLO
+  web:
+      build: 
+        context: . 
+        dockerfile: Dockerfile
+      container_name: dicri_web
+      ports:
+        - "5173:5173"
+      volumes:
+        - .:/app
+        - /app/node_modules  # <--- ¡AGREGA ESTA LÍNEA EXACTA!
+      environment:
+        - VITE_API_URL=http://localhost:3000
+      # Asegúrate que el comando sea el correcto para tu package.json
+      command: npm run dev -- --host 
+      depends_on:
+        - api
+      networks:
+        - dicri_net
+
+volumes:
+  sql_data:
+
+networks:
+  dicri_net:
+    driver: bridge
